@@ -361,3 +361,11 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Base de datos local de la API
+PruebaTecnicaBackend/App_Data/
+
+# Cliente
+cliente/node_modules/
+cliente/dist/
+cliente/coverage/
+PruebaTecnicaBackend/wwwroot/
