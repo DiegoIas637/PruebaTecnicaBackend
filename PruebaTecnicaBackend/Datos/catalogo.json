@@ -1,0 +1,44 @@
+{
+  "_nota": "Datos sintéticos de la prueba. Las cédulas son ficticias y solo viven en el servidor: la API las devuelve enmascaradas. Los tanques T-0101..T-0130 usan la tabla de aforo de T-0377 (inventada) porque el enunciado no entrega las suyas.",
+  "tiposLeche": [
+    {
+      "codigo": "VACA",
+      "densidadGramosPorLitro": 1032,
+      "precioCopPorLitro": 2180,
+      "bonificacionFrioCopPorLitro": 30,
+      "temperaturaBonificacionMaximaC": 4.0,
+      "temperaturaMaximaAceptableC": 6.0
+    }
+  ],
+  "carrotanques": [
+    { "placa": "TTR-412", "capacidadLitros": 6000, "cargaUtilKg": 6150 },
+    { "placa": "TTS-385", "capacidadLitros": 10000, "cargaUtilKg": 10300 },
+    { "placa": "TUB-209", "capacidadLitros": 20000, "cargaUtilKg": 20500 }
+  ],
+  "tanques": [
+    {
+      "codigo": "T-0412", "ruta": "R07", "finca": "Finca El Mortiño", "cedula": "79456231",
+      "aforo": [[15,98],[25,205],[35,328],[45,461],[55,599],[65,737],[75,870],[85,993],[95,1099],[105,1178]]
+    },
+    {
+      "codigo": "T-0377", "ruta": "R07", "finca": "Finca La Palma", "cedula": "1032478560",
+      "aforo": [[15,125],[25,263],[35,424],[45,601],[55,788],[65,980],[75,1172],[85,1360],[95,1539],[105,1704],[115,1847],[125,1957]]
+    },
+    {
+      "codigo": "T-0215", "ruta": "R07", "finca": "Finca Los Alisos", "cedula": "52876340",
+      "aforo": [[15,156],[25,329],[35,533],[45,758],[55,998],[65,1248],[75,1502],[85,1756],[95,2006],[105,2246],[115,2471],[125,2675],[135,2848],[145,2973]]
+    },
+    { "codigo": "T-0101", "ruta": "R07", "finca": "Finca Sintética 0101", "cedula": "10000101",
+      "aforo": [[15,125],[25,263],[35,424],[45,601],[55,788],[65,980],[75,1172],[85,1360],[95,1539],[105,1704],[115,1847],[125,1957]] },
+    { "codigo": "T-0105", "ruta": "R07", "finca": "Finca Sintética 0105", "cedula": "10000105",
+      "aforo": [[15,125],[25,263],[35,424],[45,601],[55,788],[65,980],[75,1172],[85,1360],[95,1539],[105,1704],[115,1847],[125,1957]] },
+    { "codigo": "T-0118", "ruta": "R07", "finca": "Finca Sintética 0118", "cedula": "10000118",
+      "aforo": [[15,125],[25,263],[35,424],[45,601],[55,788],[65,980],[75,1172],[85,1360],[95,1539],[105,1704],[115,1847],[125,1957]] },
+    { "codigo": "T-0122", "ruta": "R07", "finca": "Finca Sintética 0122", "cedula": "10000122",
+      "aforo": [[15,125],[25,263],[35,424],[45,601],[55,788],[65,980],[75,1172],[85,1360],[95,1539],[105,1704],[115,1847],[125,1957]] },
+    { "codigo": "T-0130", "ruta": "R07", "finca": "Finca Sintética 0130", "cedula": "10000130",
+      "aforo": [[15,125],[25,263],[35,424],[45,601],[55,788],[65,980],[75,1172],[85,1360],[95,1539],[105,1704],[115,1847],[125,1957]] },
+    { "codigo": "T-0901", "ruta": "R03", "finca": "Finca Sintética R03", "cedula": "20000901",
+      "aforo": [[15,125],[25,263],[35,424],[45,601],[55,788],[65,980],[75,1172],[85,1360],[95,1539],[105,1704],[115,1847],[125,1957]] }
+  ]
+}
