@@ -1,11 +1,21 @@
-using Microsoft.Data.Sqlite;
+﻿using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using PruebaTecnicaBackend.Application;
 using PruebaTecnicaBackend.Domain;
 
 namespace PruebaTecnicaBackend.Infrastructure;
 
-public sealed class RepositorioViajesEf(AppDbContext db, ICatalogo catalogo) : IRepositorioViajes
+/// <summary>
+/// SQLite admite un solo escritor. Sin esta compuerta, 20 escrituras simultáneas compiten por el bloqueo del archivo
+/// y los reintentos por SQLITE_BUSY producen colas de segundos. Con la compuerta esperan en orden (FIFO), sin reintentos.
+/// Con un motor de servidor (PostgreSQL, SQL Server) la compuerta sobra: el UPDATE condicional bloquea solo la fila del viaje.
+/// </summary>
+public sealed class CompuertaEscritura
+{
+    public SemaphoreSlim Semaforo { get; } = new(1, 1);
+}
+
+public sealed class RepositorioViajesEf(AppDbContext db, ICatalogo catalogo, CompuertaEscritura compuerta) : IRepositorioViajes
 {
     public Task<Viaje?> ObtenerViajeAsync(string viajeId, CancellationToken ct) =>
         db.Viajes.AsNoTracking().FirstOrDefaultAsync(v => v.Id == viajeId, ct);
@@ -15,6 +25,19 @@ public sealed class RepositorioViajesEf(AppDbContext db, ICatalogo catalogo) : I
             .FirstOrDefaultAsync(r => r.ViajeId == viajeId && r.Tanque == tanque && r.MedicionFin == medicionFin, ct);
 
     public async Task<ResultadoGuardado> GuardarAsync(Recoleccion r, CancellationToken ct)
+    {
+        await compuerta.Semaforo.WaitAsync(ct);
+        try
+        {
+            return await GuardarEnTransaccionAsync(r, ct);
+        }
+        finally
+        {
+            compuerta.Semaforo.Release();
+        }
+    }
+
+    private async Task<ResultadoGuardado> GuardarEnTransaccionAsync(Recoleccion r, CancellationToken ct)
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
 
@@ -76,3 +99,4 @@ public sealed class RepositorioViajesEf(AppDbContext db, ICatalogo catalogo) : I
     private static bool EsClaveDuplicada(DbUpdateException ex) =>
         ex.InnerException is SqliteException { SqliteExtendedErrorCode: 2067 or 1555 };
 }
+

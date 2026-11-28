@@ -56,6 +56,7 @@ builder.Services.AddSingleton(sp =>
 });
 builder.Services.AddSingleton<ICatalogo>(sp => sp.GetRequiredService<CatalogoJson>());
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<CompuertaEscritura>();
 builder.Services.AddScoped<IRepositorioViajes, RepositorioViajesEf>();
 builder.Services.AddScoped<RegistrarRecoleccion>();
 builder.Services.AddScoped<ConsultarRecolecciones>();
