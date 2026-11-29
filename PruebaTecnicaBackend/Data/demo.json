@@ -1,0 +1,17 @@
+{
+  "trips": [
+    {
+      "id": "V-R07-1119",
+      "route": "R07",
+      "plate": "TTR-412",
+      "milkType": "VACA",
+      "collections": [
+        { "tank": "T-0101", "heightCm": 75.4, "liters": 1180, "temperatureC": 3.6, "recordedAt": "2026-11-19T05:12:00-05:00" },
+        { "tank": "T-0105", "heightCm": 69.2, "liters": 1060, "temperatureC": 3.9, "recordedAt": "2026-11-19T05:34:00-05:00" },
+        { "tank": "T-0118", "heightCm": 78.6, "liters": 1240, "temperatureC": 4.3, "recordedAt": "2026-11-19T05:58:00-05:00" },
+        { "tank": "T-0122", "heightCm": 72.3, "liters": 1120, "temperatureC": 3.7, "recordedAt": "2026-11-19T06:21:00-05:00" },
+        { "tank": "T-0130", "heightCm": 71.3, "liters": 1100, "temperatureC": 4.1, "recordedAt": "2026-11-19T06:44:00-05:00" }
+      ]
+    }
+  ]
+}

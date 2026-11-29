@@ -1,30 +1,30 @@
-using PruebaTecnicaBackend.Adaptadores.Entrada.Http;
-using PruebaTecnicaBackend.Adaptadores.Entrada.Http.Documentacion;
-using PruebaTecnicaBackend.Adaptadores.Entrada.Http.Seguridad;
-using PruebaTecnicaBackend.Adaptadores.Salida.Cache;
-using PruebaTecnicaBackend.Adaptadores.Salida.Catalogo;
-using PruebaTecnicaBackend.Adaptadores.Salida.Persistencia;
-using PruebaTecnicaBackend.Aplicacion;
+using PruebaTecnicaBackend.Adapters.Inbound.Http;
+using PruebaTecnicaBackend.Adapters.Inbound.Http.Documentation;
+using PruebaTecnicaBackend.Adapters.Inbound.Http.Security;
+using PruebaTecnicaBackend.Adapters.Outbound.Cache;
+using PruebaTecnicaBackend.Adapters.Outbound.Catalog;
+using PruebaTecnicaBackend.Adapters.Outbound.Persistence;
+using PruebaTecnicaBackend.Application;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services
-    .AgregarAplicacion(builder.Configuration)
-    .AgregarCatalogoJson(builder.Configuration)
-    .AgregarPersistenciaSqlite(builder.Configuration)
-    .AgregarCacheEnMemoria(builder.Configuration)
-    .AgregarAdaptadorHttp()
-    .AgregarSesionSimulada(builder.Configuration)
-    .AgregarDocumentacionApi();
+    .AddApplication(builder.Configuration)
+    .AddJsonCatalog(builder.Configuration)
+    .AddSqlitePersistence(builder.Configuration)
+    .AddInMemoryCache(builder.Configuration)
+    .AddHttpAdapter()
+    .AddSimulatedSession(builder.Configuration)
+    .AddApiDocumentation();
 
 var app = builder.Build();
 
-await app.PrepararBaseDeDatosAsync();
+await app.PrepareDatabaseAsync();
 
-app.UsarCabecerasDeSeguridad();
+app.UseSecurityHeaders();
 
 if (app.Environment.IsDevelopment())
-    app.UsarDocumentacionApi();
+    app.UseApiDocumentation();
 
 app.UseDefaultFiles();
 app.UseStaticFiles();

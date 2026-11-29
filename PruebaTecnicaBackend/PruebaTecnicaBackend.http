@@ -1,11 +1,11 @@
 ﻿@host = http://localhost:5155
 @token = dev-recolector-r07
 
-### Carga y listado del viaje de ejemplo
+###
 GET {{host}}/api/v1/viajes/V-R07-1119/recolecciones?estado=NO_RECOLECTADA&pagina=1&tamano=50
 Authorization: Bearer {{token}}
 
-### Registrar una recolección
+###
 POST {{host}}/api/v1/viajes/V-R07-1119/recolecciones
 Authorization: Bearer {{token}}
 Content-Type: application/json

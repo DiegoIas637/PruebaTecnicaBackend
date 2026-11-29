@@ -1,144 +1,144 @@
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
-using PruebaTecnicaBackend.Adaptadores.Salida.Cache;
-using PruebaTecnicaBackend.Aplicacion.Puertos.Salida;
-using PruebaTecnicaBackend.Dominio.Modelo;
+using PruebaTecnicaBackend.Adapters.Outbound.Cache;
+using PruebaTecnicaBackend.Application.Ports.Outbound;
+using PruebaTecnicaBackend.Domain.Model;
 
 namespace PruebaTecnicaBackend.Tests;
 
-public class RepositorioViajesConCacheTests : IDisposable
+public class CachedTripRepositoryTests : IDisposable
 {
-    private readonly RepositorioFalso _interno = new();
-    private readonly MemoryCache _memoria = new(new MemoryCacheOptions { SizeLimit = 100 });
-    private readonly RepositorioViajesConCache _cache;
+    private readonly FakeRepository _inner = new();
+    private readonly MemoryCache _memory = new(new MemoryCacheOptions { SizeLimit = 100 });
+    private readonly CachedTripRepository _cache;
 
-    public RepositorioViajesConCacheTests() =>
-        _cache = new RepositorioViajesConCache(_interno, _memoria, new InvalidadorCacheViajes(), Options.Create(new CacheOptions()));
+    public CachedTripRepositoryTests() =>
+        _cache = new CachedTripRepository(_inner, _memory, new TripCacheInvalidator(), Options.Create(new CacheOptions()));
 
-    public void Dispose() => _memoria.Dispose();
+    public void Dispose() => _memory.Dispose();
 
     [Fact]
-    public async Task La_segunda_lectura_del_viaje_y_del_listado_sale_de_la_cache()
+    public async Task Second_read_of_trip_and_listing_comes_from_cache()
     {
-        await _cache.ObtenerViajeAsync("V-1", default);
-        await _cache.ObtenerViajeAsync("V-1", default);
-        await _cache.ListarAsync("V-1", null, 1, 50, default);
-        await _cache.ListarAsync("V-1", null, 1, 50, default);
+        await _cache.GetTripAsync("V-1", default);
+        await _cache.GetTripAsync("V-1", default);
+        await _cache.ListAsync("V-1", null, 1, 50, default);
+        await _cache.ListAsync("V-1", null, 1, 50, default);
 
-        Assert.Equal(1, _interno.LecturasViaje);
-        Assert.Equal(1, _interno.Listados);
+        Assert.Equal(1, _inner.TripReads);
+        Assert.Equal(1, _inner.Listings);
     }
 
     [Fact]
-    public async Task Cada_combinacion_de_filtro_y_pagina_es_una_entrada_distinta()
+    public async Task Each_filter_and_page_combination_is_a_separate_entry()
     {
-        await _cache.ListarAsync("V-1", null, 1, 50, default);
-        await _cache.ListarAsync("V-1", EstadoRecoleccion.NoRecolectada, 1, 50, default);
-        await _cache.ListarAsync("V-1", null, 2, 50, default);
+        await _cache.ListAsync("V-1", null, 1, 50, default);
+        await _cache.ListAsync("V-1", CollectionStatus.NotCollected, 1, 50, default);
+        await _cache.ListAsync("V-1", null, 2, 50, default);
 
-        Assert.Equal(3, _interno.Listados);
+        Assert.Equal(3, _inner.Listings);
     }
 
     [Fact]
-    public async Task Guardar_una_recoleccion_invalida_el_viaje_y_sus_listados()
+    public async Task Saving_a_collection_invalidates_the_trip_and_its_listings()
     {
-        await _cache.ObtenerViajeAsync("V-1", default);
-        await _cache.ListarAsync("V-1", null, 1, 50, default);
+        await _cache.GetTripAsync("V-1", default);
+        await _cache.ListAsync("V-1", null, 1, 50, default);
 
-        await _cache.GuardarAsync(Recoleccion("V-1"), default);
-        await _cache.ObtenerViajeAsync("V-1", default);
-        await _cache.ListarAsync("V-1", null, 1, 50, default);
+        await _cache.SaveAsync(Collection("V-1"), default);
+        await _cache.GetTripAsync("V-1", default);
+        await _cache.ListAsync("V-1", null, 1, 50, default);
 
-        Assert.Equal(2, _interno.LecturasViaje);
-        Assert.Equal(2, _interno.Listados);
+        Assert.Equal(2, _inner.TripReads);
+        Assert.Equal(2, _inner.Listings);
     }
 
     [Fact]
-    public async Task Guardar_en_un_viaje_no_invalida_los_demas()
+    public async Task Saving_on_one_trip_does_not_invalidate_others()
     {
-        await _cache.ObtenerViajeAsync("V-1", default);
-        await _cache.ObtenerViajeAsync("V-2", default);
+        await _cache.GetTripAsync("V-1", default);
+        await _cache.GetTripAsync("V-2", default);
 
-        await _cache.GuardarAsync(Recoleccion("V-1"), default);
-        await _cache.ObtenerViajeAsync("V-2", default);
+        await _cache.SaveAsync(Collection("V-1"), default);
+        await _cache.GetTripAsync("V-2", default);
 
-        Assert.Equal(2, _interno.LecturasViaje);
+        Assert.Equal(2, _inner.TripReads);
     }
 
     [Fact]
-    public async Task Un_rechazo_por_capacidad_no_invalida_la_cache()
+    public async Task A_capacity_rejection_does_not_invalidate_the_cache()
     {
-        _interno.ResultadoGuardar = new ResultadoGuardado.NoCabe(98);
-        await _cache.ObtenerViajeAsync("V-1", default);
+        _inner.SaveResult = new SaveResult.DoesNotFit(98);
+        await _cache.GetTripAsync("V-1", default);
 
-        await _cache.GuardarAsync(Recoleccion("V-1"), default);
-        await _cache.ObtenerViajeAsync("V-1", default);
+        await _cache.SaveAsync(Collection("V-1"), default);
+        await _cache.GetTripAsync("V-1", default);
 
-        Assert.Equal(1, _interno.LecturasViaje);
+        Assert.Equal(1, _inner.TripReads);
     }
 
     [Fact]
-    public async Task Un_viaje_inexistente_no_se_guarda_en_cache()
+    public async Task A_missing_trip_is_not_cached()
     {
-        _interno.ViajeExiste = false;
+        _inner.TripExists = false;
 
-        Assert.Null(await _cache.ObtenerViajeAsync("V-X", default));
-        Assert.Null(await _cache.ObtenerViajeAsync("V-X", default));
-        Assert.Equal(2, _interno.LecturasViaje);
+        Assert.Null(await _cache.GetTripAsync("V-X", default));
+        Assert.Null(await _cache.GetTripAsync("V-X", default));
+        Assert.Equal(2, _inner.TripReads);
     }
 
     [Fact]
-    public async Task Una_lectura_en_curso_durante_una_escritura_no_deja_datos_viejos_en_cache()
+    public async Task A_read_in_flight_during_a_write_does_not_leave_stale_data_in_cache()
     {
-        var bloqueo = new TaskCompletionSource();
-        _interno.EsperaListado = bloqueo.Task;
+        var gate = new TaskCompletionSource();
+        _inner.ListingDelay = gate.Task;
 
-        var lecturaLenta = _cache.ListarAsync("V-1", null, 1, 50, default);
-        await _cache.GuardarAsync(Recoleccion("V-1"), default);
-        bloqueo.SetResult();
-        await lecturaLenta;
+        var slowRead = _cache.ListAsync("V-1", null, 1, 50, default);
+        await _cache.SaveAsync(Collection("V-1"), default);
+        gate.SetResult();
+        await slowRead;
 
-        _interno.EsperaListado = Task.CompletedTask;
-        await _cache.ListarAsync("V-1", null, 1, 50, default);
+        _inner.ListingDelay = Task.CompletedTask;
+        await _cache.ListAsync("V-1", null, 1, 50, default);
 
-        Assert.Equal(2, _interno.Listados);
+        Assert.Equal(2, _inner.Listings);
     }
 
-    private static Recoleccion Recoleccion(string viaje) => new()
+    private static MilkCollection Collection(string trip) => new()
     {
-        Id = Guid.NewGuid(), ViajeId = viaje, Tanque = "T-0412", Finca = "F", CedulaEnmascarada = "XXXX6231",
-        Estado = EstadoRecoleccion.Recolectada, AlturaCm = 15m, TemperaturaC = 4m, Antibiotico = Antibiotico.Negativo,
-        Litros = 98, Gramos = 101_136, ValorCop = 216_580,
-        MedicionFin = DateTimeOffset.UnixEpoch, RegistradaEn = DateTimeOffset.UnixEpoch, RecibidaEn = DateTimeOffset.UnixEpoch,
+        Id = Guid.NewGuid(), TripId = trip, Tank = "T-0412", Farm = "F", MaskedFarmerId = "XXXX6231",
+        Status = CollectionStatus.Collected, HeightCm = 15m, TemperatureC = 4m, Antibiotic = AntibioticTest.Negative,
+        Liters = 98, Grams = 101_136, ValueCop = 216_580,
+        MeasurementEnd = DateTimeOffset.UnixEpoch, RecordedAt = DateTimeOffset.UnixEpoch, ReceivedAt = DateTimeOffset.UnixEpoch,
     };
 
-    private sealed class RepositorioFalso : IRepositorioViajes
+    private sealed class FakeRepository : ITripRepository
     {
-        public int LecturasViaje;
-        public int Listados;
-        public bool ViajeExiste = true;
-        public Task EsperaListado = Task.CompletedTask;
-        public ResultadoGuardado? ResultadoGuardar;
+        public int TripReads;
+        public int Listings;
+        public bool TripExists = true;
+        public Task ListingDelay = Task.CompletedTask;
+        public SaveResult? SaveResult;
 
-        public Task<Viaje?> ObtenerViajeAsync(string viajeId, CancellationToken ct)
+        public Task<Trip?> GetTripAsync(string tripId, CancellationToken ct)
         {
-            Interlocked.Increment(ref LecturasViaje);
-            return Task.FromResult(ViajeExiste
-                ? new Viaje { Id = viajeId, Ruta = "R07", Placa = "TTR-412", TipoLeche = "VACA", CapacidadLitros = 6000, CargaUtilGramos = 6_150_000 }
+            Interlocked.Increment(ref TripReads);
+            return Task.FromResult(TripExists
+                ? new Trip { Id = tripId, Route = "R07", Plate = "TTR-412", MilkType = "VACA", CapacityLiters = 6000, PayloadGrams = 6_150_000 }
                 : null);
         }
 
-        public async Task<PaginaRecolecciones> ListarAsync(string viajeId, EstadoRecoleccion? estado, int pagina, int tamano, CancellationToken ct)
+        public async Task<CollectionPage> ListAsync(string tripId, CollectionStatus? status, int page, int pageSize, CancellationToken ct)
         {
-            Interlocked.Increment(ref Listados);
-            await EsperaListado;
-            return new PaginaRecolecciones([], 0);
+            Interlocked.Increment(ref Listings);
+            await ListingDelay;
+            return new CollectionPage([], 0);
         }
 
-        public Task<Recoleccion?> BuscarPorClaveAsync(string viajeId, string tanque, DateTimeOffset medicionFin, CancellationToken ct) =>
-            Task.FromResult<Recoleccion?>(null);
+        public Task<MilkCollection?> FindByKeyAsync(string tripId, string tank, DateTimeOffset measurementEnd, CancellationToken ct) =>
+            Task.FromResult<MilkCollection?>(null);
 
-        public Task<ResultadoGuardado> GuardarAsync(Recoleccion recoleccion, CancellationToken ct) =>
-            Task.FromResult(ResultadoGuardar ?? new ResultadoGuardado.Guardada(recoleccion));
+        public Task<SaveResult> SaveAsync(MilkCollection collection, CancellationToken ct) =>
+            Task.FromResult(SaveResult ?? new SaveResult.Saved(collection));
     }
 }
