@@ -1,6 +1,7 @@
 const baseUrl = process.argv[2] ?? 'http://localhost:5155';
 const concurrency = Number(process.argv[3] ?? 20);
-const token = process.env.TOKEN ?? 'dev-recolector-r07';
+const username = process.env.COLLECTOR_USER ?? 'recolector.r07';
+const password = process.env.COLLECTOR_PASSWORD ?? 'Recolector.R07!';
 const COLLECTIONS_PER_TRIP = 70;
 const LITERS_PER_REQUEST = 98;
 
@@ -19,6 +20,17 @@ function report(name, durations, statuses, targetMs) {
 }
 
 const colombiaInstant = (ms) => new Date(ms - 5 * 3600e3).toISOString().slice(0, 19) + '-05:00';
+
+const login = await fetch(`${baseUrl}/api/v1/sesiones`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ usuario: username, contrasena: password }),
+});
+if (!login.ok) {
+  console.error(`No se pudo iniciar sesión: HTTP ${login.status}`);
+  process.exit(2);
+}
+const { token } = await login.json();
 
 async function timed(url, init) {
   const start = performance.now();
