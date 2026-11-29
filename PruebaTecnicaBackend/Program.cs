@@ -1,5 +1,6 @@
 using PruebaTecnicaBackend.Adaptadores.Entrada.Http;
 using PruebaTecnicaBackend.Adaptadores.Entrada.Http.Seguridad;
+using PruebaTecnicaBackend.Adaptadores.Salida.Cache;
 using PruebaTecnicaBackend.Adaptadores.Salida.Catalogo;
 using PruebaTecnicaBackend.Adaptadores.Salida.Persistencia;
 using PruebaTecnicaBackend.Aplicacion;
@@ -10,6 +11,7 @@ builder.Services
     .AgregarAplicacion(builder.Configuration)
     .AgregarCatalogoJson(builder.Configuration)
     .AgregarPersistenciaSqlite(builder.Configuration)
+    .AgregarCacheEnMemoria(builder.Configuration)
     .AgregarAdaptadorHttp()
     .AgregarSesionSimulada(builder.Configuration)
     .AddOpenApi();
