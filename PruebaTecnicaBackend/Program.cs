@@ -1,4 +1,5 @@
 using PruebaTecnicaBackend.Adaptadores.Entrada.Http;
+using PruebaTecnicaBackend.Adaptadores.Entrada.Http.Documentacion;
 using PruebaTecnicaBackend.Adaptadores.Entrada.Http.Seguridad;
 using PruebaTecnicaBackend.Adaptadores.Salida.Cache;
 using PruebaTecnicaBackend.Adaptadores.Salida.Catalogo;
@@ -14,7 +15,7 @@ builder.Services
     .AgregarCacheEnMemoria(builder.Configuration)
     .AgregarAdaptadorHttp()
     .AgregarSesionSimulada(builder.Configuration)
-    .AddOpenApi();
+    .AgregarDocumentacionApi();
 
 var app = builder.Build();
 
@@ -23,7 +24,7 @@ await app.PrepararBaseDeDatosAsync();
 app.UsarCabecerasDeSeguridad();
 
 if (app.Environment.IsDevelopment())
-    app.MapOpenApi();
+    app.UsarDocumentacionApi();
 
 app.UseDefaultFiles();
 app.UseStaticFiles();
