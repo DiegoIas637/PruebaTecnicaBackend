@@ -1,5 +1,4 @@
 {
-  "_nota": "Datos sintéticos de la prueba. Las cédulas son ficticias y solo viven en el servidor: la API las devuelve enmascaradas. Los tanques T-0101..T-0130 usan la tabla de aforo de T-0377 (inventada) porque el enunciado no entrega las suyas.",
   "tiposLeche": [
     {
       "codigo": "VACA",

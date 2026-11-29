@@ -3,10 +3,6 @@ using System.Text.Json;
 
 namespace PruebaTecnicaBackend.Tests;
 
-/// <summary>
-/// Las 5 recolecciones previas y las 7 mediciones del enunciado (4.1), en orden, sobre el viaje V-R07-1119
-/// consultado el 2026-11-19 a las 09:40. Es un solo escenario con estado: cada paso depende del anterior.
-/// </summary>
 public class EscenarioViajeR07Tests : IDisposable
 {
     private readonly ApiFactory _api = new();
@@ -37,14 +33,13 @@ public class EscenarioViajeR07Tests : IDisposable
         Assert.Equal(5882.4m, carga.GetProperty("kg").GetDecimal());
         Assert.Equal(6000, carga.GetProperty("capacidad_l").GetInt32());
         Assert.Equal(6150m, carga.GetProperty("carga_util_kg").GetDecimal());
-        Assert.Equal(259, carga.GetProperty("restante_l").GetInt32()); // el peso limita antes que los 300 L de capacidad
+        Assert.Equal(259, carga.GetProperty("restante_l").GetInt32());
         Assert.Equal(267.6m, carga.GetProperty("restante_kg").GetDecimal());
     }
 
     [Fact]
     public async Task Las_siete_mediciones_en_orden()
     {
-        // 1. T-0412, 20.9 cm → 161 L, entra
         var r1 = await Registrar("T-0412", "20.9", "3.8", "NEGATIVO", "07:02", "07:09");
         Assert.Equal(HttpStatusCode.Created, r1.StatusCode);
         var m1 = await Api.Leer(r1);
@@ -64,20 +59,18 @@ public class EscenarioViajeR07Tests : IDisposable
         Assert.Equal(98, c1.GetProperty("restante_l").GetInt32());
         Assert.Equal(101.4m, c1.GetProperty("restante_kg").GetDecimal());
 
-        // 2. T-0377, 15.0 cm → 125 L, no cabe (restan 98)
         var r2 = await Registrar("T-0377", "15.0", "3.9", "NEGATIVO", "07:25", "07:31");
         Assert.Equal(HttpStatusCode.Conflict, r2.StatusCode);
         var m2 = await Api.Leer(r2);
         Assert.Equal("NO_CABE", m2.GetProperty("motivo").GetString());
         Assert.Equal(98, m2.GetProperty("restante_l").GetInt32());
 
-        // 3. T-0412, 15.0 cm → 98 L, cabe justo y deja la carga útil casi en el tope
         var r3 = await Registrar("T-0412", "15.0", "4.0", "NEGATIVO", "07:50", "07:57");
         Assert.Equal(HttpStatusCode.Created, r3.StatusCode);
         var m3 = await Api.Leer(r3);
         Assert.Equal(98, m3.GetProperty("litros").GetInt32());
         Assert.Equal(101.1m, m3.GetProperty("kg").GetDecimal());
-        Assert.Equal(216_580, m3.GetProperty("valor_cop").GetInt64()); // 4.0 °C todavía recibe bonificación
+        Assert.Equal(216_580, m3.GetProperty("valor_cop").GetInt64());
 
         var c3 = await Carga();
         Assert.Equal(5959, c3.GetProperty("litros").GetInt64());
@@ -85,7 +78,6 @@ public class EscenarioViajeR07Tests : IDisposable
         Assert.Equal(0, c3.GetProperty("restante_l").GetInt32());
         Assert.Equal(0.3m, c3.GetProperty("restante_kg").GetDecimal());
 
-        // 4. T-0215, 6.4 °C → no recolectada por temperatura (no se verifica si cabe)
         var r4 = await Registrar("T-0215", "45.0", "6.4", "NEGATIVO", "08:10", "08:14");
         Assert.Equal(HttpStatusCode.Created, r4.StatusCode);
         var m4 = await Api.Leer(r4);
@@ -95,23 +87,19 @@ public class EscenarioViajeR07Tests : IDisposable
         Assert.Equal(0m, m4.GetProperty("kg").GetDecimal());
         Assert.Equal(0, m4.GetProperty("valor_cop").GetInt64());
 
-        // 5. T-0377, antibióticos POSITIVO
         var r5 = await Registrar("T-0377", "45.0", "3.7", "POSITIVO", "08:30", "08:35");
         Assert.Equal(HttpStatusCode.Created, r5.StatusCode);
         Assert.Equal("ANTIBIOTICO", (await Api.Leer(r5)).GetProperty("motivo").GetString());
 
-        // 6. T-0412, 12.0 cm → bajo el agitador
         var r6 = await Registrar("T-0412", "12.0", "3.5", "NEGATIVO", "08:50", "08:52");
         Assert.Equal(HttpStatusCode.Created, r6.StatusCode);
         Assert.Equal("ALTURA_MINIMA", (await Api.Leer(r6)).GetProperty("motivo").GetString());
 
-        // 7. T-0215, medición terminada a las 09:10 y confirmada a las 09:35: 25 min > 20 → medir de nuevo
         var r7 = await Registrar("T-0215", "55.0", "4.2", "NEGATIVO", "09:10", "09:35");
         Assert.Equal(HttpStatusCode.BadRequest, r7.StatusCode);
         var e7 = (await Api.Leer(r7)).GetProperty("errores");
         Assert.Equal("medicion_fin", e7[0].GetProperty("campo").GetString());
 
-        // Estado final consultado a las 09:40: 5 previas + 5 aceptadas (1, 3, 4, 5, 6). La 2 y la 7 no se guardaron.
         var lista = await Api.Leer(await _http.GetAsync(Api.RutaRecolecciones()));
         Assert.Equal(10, lista.GetProperty("total").GetInt32());
         Assert.Equal(1, lista.GetProperty("pagina").GetInt32());
@@ -145,7 +133,6 @@ public class EscenarioViajeR07Tests : IDisposable
     [Fact]
     public async Task Veinte_envios_simultaneos_nunca_superan_la_carga_util()
     {
-        // Cada envío es de 98 L (T-0412 a 15 cm). Con 259 L de saldo caben exactamente 2.
         var envios = Enumerable.Range(0, 20).Select(i =>
             _http.PostAsync(Api.RutaRecolecciones(),
                 Api.Json(Api.Cuerpo("T-0412", "15.0", "4.5", "NEGATIVO", $"09:{20 + i}", "09:39"))));

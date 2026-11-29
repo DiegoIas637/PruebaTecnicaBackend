@@ -12,10 +12,6 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace PruebaTecnicaBackend.Tests;
 
-/// <summary>
-/// API real en memoria con SQLite en un archivo temporal propio, el viaje V-R07-1119 sembrado y el reloj fijo
-/// en 2026-11-19 09:40 (hora de Colombia), la hora de consulta del enunciado.
-/// </summary>
 public sealed class ApiFactory : WebApplicationFactory<Program>
 {
     public static readonly TimeSpan Colombia = TimeSpan.FromHours(-5);
@@ -26,9 +22,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public Dictionary<string, string?> Ajustes { get; } = new();
 
+    public string Entorno { get; init; } = "Development";
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Development"); // tokens de ejemplo y datos demo (appsettings.Development.json)
+        builder.UseEnvironment(Entorno);
         builder.ConfigureAppConfiguration((_, cfg) =>
         {
             cfg.AddInMemoryCollection(new Dictionary<string, string?>
@@ -77,7 +75,6 @@ public static class Api
 
     public static StringContent Json(string json) => new(json, Encoding.UTF8, "application/json");
 
-    /// <summary>Cuerpo del POST tal como lo manda la tablet. Los instantes van en hora de Colombia.</summary>
     public static string Cuerpo(string tanque, string altura, string temperatura, string antibiotico, string fin, string registrada) => $$"""
         {
           "tanque": "{{tanque}}",

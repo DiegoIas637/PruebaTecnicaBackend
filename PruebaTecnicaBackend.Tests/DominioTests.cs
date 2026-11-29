@@ -1,4 +1,5 @@
-using PruebaTecnicaBackend.Domain;
+using PruebaTecnicaBackend.Dominio.Modelo;
+using PruebaTecnicaBackend.Dominio.Servicios;
 
 namespace PruebaTecnicaBackend.Tests;
 
@@ -11,13 +12,13 @@ public class TablaAforoTests
     ]);
 
     [Theory]
-    [InlineData(15.0, 98)]     // primera fila: nivel del agitador
-    [InlineData(25.0, 205)]    // fila exacta
-    [InlineData(105.0, 1178)]  // última fila: altura máxima
-    [InlineData(20.9, 161)]    // 98 + 5.9/10 * 107 = 161.13
-    [InlineData(20.0, 152)]    // 98 + 5/10 * 107 = 151.5 → mitad hacia arriba
-    [InlineData(15.1, 99)]     // 98 + 0.1/10 * 107 = 99.07
-    [InlineData(104.9, 1177)]  // 1099 + 9.9/10 * 79 = 1177.21
+    [InlineData(15.0, 98)]
+    [InlineData(25.0, 205)]
+    [InlineData(105.0, 1178)]
+    [InlineData(20.9, 161)]
+    [InlineData(20.0, 152)]
+    [InlineData(15.1, 99)]
+    [InlineData(104.9, 1177)]
     public void Interpola_linealmente_y_redondea_mitad_hacia_arriba(double altura, int litrosEsperados) =>
         Assert.Equal(litrosEsperados, T0412.CalcularLitros((decimal)altura));
 
@@ -35,8 +36,8 @@ public class TablaAforoTests
     public void Redondea_la_mitad_exacta_hacia_arriba_y_lo_inferior_hacia_abajo()
     {
         var t = new TablaAforo([(10m, 0), (20m, 1)]);
-        Assert.Equal(1, t.CalcularLitros(15.0m));  // 0.5 → 1
-        Assert.Equal(0, t.CalcularLitros(14.9m));  // 0.49 → 0
+        Assert.Equal(1, t.CalcularLitros(15.0m));
+        Assert.Equal(0, t.CalcularLitros(14.9m));
     }
 
     [Fact]
@@ -78,9 +79,9 @@ public class PoliticaRecoleccionTests
     }
 
     [Theory]
-    [InlineData(4.0, 2210)]  // 4.0 °C o menos: bonificación
+    [InlineData(4.0, 2210)]
     [InlineData(4.1, 2180)]
-    [InlineData(6.0, 2180)]  // 6.0 todavía se recolecta
+    [InlineData(6.0, 2180)]
     public void Bonificacion_y_limite_de_temperatura(double temperatura, int pesosPorLitro)
     {
         var r = PoliticaRecoleccion.Evaluar(Aforo, Vaca, 15.0m, (decimal)temperatura, Antibiotico.Negativo);
@@ -98,9 +99,9 @@ public class PoliticaRecoleccionTests
     }
 
     [Theory]
-    [InlineData(12.0, 7.0, Antibiotico.Positivo, MotivoNoRecoleccion.AlturaMinima)]   // las tres: gana la altura
+    [InlineData(12.0, 7.0, Antibiotico.Positivo, MotivoNoRecoleccion.AlturaMinima)]
     [InlineData(14.9, 3.0, Antibiotico.Negativo, MotivoNoRecoleccion.AlturaMinima)]
-    [InlineData(25.0, 7.0, Antibiotico.Positivo, MotivoNoRecoleccion.Antibiotico)]    // antibiótico antes que temperatura
+    [InlineData(25.0, 7.0, Antibiotico.Positivo, MotivoNoRecoleccion.Antibiotico)]
     [InlineData(25.0, 3.0, Antibiotico.Positivo, MotivoNoRecoleccion.Antibiotico)]
     public void El_primer_motivo_en_el_orden_del_glosario_fija_el_resultado(
         double altura, double temperatura, Antibiotico antibiotico, MotivoNoRecoleccion esperado)
@@ -122,14 +123,13 @@ public class PoliticaRecoleccionTests
 
 public class CargaViajeTests
 {
-    // TTR-412: 6000 L y 6150 kg
     private static CargaViaje Ttr412(long litros) => new(litros, litros * 1032, 6000, 6_150_000, 1032);
 
     [Fact]
     public void Restante_es_el_menor_entre_capacidad_y_peso()
     {
         var c = Ttr412(5861);
-        Assert.Equal(98, c.RestanteLitros);           // por peso: 101.4 kg / 1.032; por litros quedarían 139
+        Assert.Equal(98, c.RestanteLitros);
         Assert.Equal(6048.6m, c.Kg);
         Assert.Equal(101.4m, c.RestanteKg);
     }
@@ -151,7 +151,6 @@ public class CargaViajeTests
     [Fact]
     public void Cabe_respeta_la_capacidad_en_litros_cuando_el_peso_alcanza()
     {
-        // Un carrotanque con holgura de peso: capacidad 1000 L, carga útil 2000 kg.
         var c = new CargaViaje(990, 990 * 1032, 1000, 2_000_000, 1032);
         Assert.True(c.Cabe(10, 10 * 1032L));
         Assert.False(c.Cabe(11, 11 * 1032L));
@@ -160,12 +159,11 @@ public class CargaViajeTests
     [Fact]
     public void Incidente_R03_la_v1_aceptaba_610_L_que_excedian_la_carga_util()
     {
-        // TUB-209: 20000 L y 20500 kg. Acumulado antes de T-0188: 19370 L.
         var antes = new CargaViaje(19_370, 19_370 * 1032L, 20_000, 20_500_000, 1032);
 
-        Assert.True(19_370 + 610 <= 20_000);        // lo único que validaba la v1
-        Assert.False(antes.Cabe(610, 610 * 1032L)); // lo que valida el corte nuevo
-        Assert.Equal(494, antes.RestanteLitros);    // la tablet mostraba 630 L
-        Assert.Equal(19_864, 20_500_000 / 1032);    // litros reales que admite la carga útil
+        Assert.True(19_370 + 610 <= 20_000);
+        Assert.False(antes.Cabe(610, 610 * 1032L));
+        Assert.Equal(494, antes.RestanteLitros);
+        Assert.Equal(19_864, 20_500_000 / 1032);
     }
 }
