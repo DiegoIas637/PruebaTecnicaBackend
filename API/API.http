@@ -1,0 +1,29 @@
+﻿@host = http://localhost:5155
+
+###
+# @name login
+POST {{host}}/api/v1/sesiones
+Content-Type: application/json
+
+{
+  "usuario": "recolector.r07",
+  "contrasena": "Recolector.R07!"
+}
+
+###
+GET {{host}}/api/v1/viajes/V-R07-1119/recolecciones?estado=NO_RECOLECTADA&pagina=1&tamano=50
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+POST {{host}}/api/v1/viajes/V-R07-1119/recolecciones
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "tanque": "T-0412",
+  "altura_cm": 20.9,
+  "temperatura_c": 3.8,
+  "antibiotico": "NEGATIVO",
+  "medicion_fin": "2026-11-19T07:02:00-05:00",
+  "registrada_en": "2026-11-19T07:09:00-05:00"
+}
